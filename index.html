@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>猜歌遊戲 🎶</title>
+  <style>
+    body {
+      font-family: "Microsoft JhengHei", sans-serif;
+      text-align: center;
+      padding: 40px;
+      background: linear-gradient(135deg, #fdfbfb, #ebedee);
+      color: #333;
+    }
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+    .game-box {
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      padding: 30px;
+      width: 400px;
+      margin: 0 auto;
+      display: block;
+    }
+    audio {
+      margin: 20px 0;
+      width: 100%;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    button {
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      background-color: #fff;
+    }
+    button:hover {
+      background-color: #f2f2f2;
+    }
+    #result {
+      font-size: 20px;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    #nextBtn, #gameArea {
+      display: none;
+    }
+    #progress {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+    #score {
+      font-size: 18px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎵 猜歌遊戲 🎵</h1>
+
+  <!-- 開始按鈕 -->
+  <button id="startBtn">開始遊戲 ▶️</button>
+
+  <!-- 遊戲區塊 -->
+  <div class="game-box" id="gameArea">
+    <div id="progress"></div>
+    <audio id="song" controls loop></audio>
+    <div class="options">
+      <button onclick="guess('愛你沒差')">愛你沒差</button>
+      <button onclick="guess('幾分之幾')">幾分之幾</button>
+      <button onclick="guess('太聰明')">太聰明</button>
+      <button onclick="guess('少一點天分')">少一點天分</button>
+      <button onclick="guess('愛情訊息')">愛情訊息</button>
+    </div>
+    <div id="result"></div>
+    <div id="score">分數: 0</div>
+    <button id="nextBtn">下一題 ➡️</button>
+  </div>
+
+  <script>
+    const songs = [
+      { name: '愛你沒差', src: 'song1.mp3' },
+      { name: '幾分之幾', src: 'song2.mp3' },
+      { name: '太聰明', src: 'song3.mp3' },
+      { name: '少一點天分', src: 'song4.mp3' },
+      { name: '愛情訊息', src: 'song5.mp3' }
+    ];
+
+    let currentIndex = 0;
+    let currentSong = songs[currentIndex];
+    let score = 0;
+    let timer;
+    let previousIndex = -1;
+
+    const audio = document.getElementById('song');
+
+    // 更新進度
+    function updateProgress(timeLeft = null) {
+      if (timeLeft !== null) {
+        document.getElementById('progress').textContent =
+          `第 ${currentIndex + 1} 首 / 共 ${songs.length} 首 ⏱ ${timeLeft}s`;
+      } else {
+        document.getElementById('progress').textContent =
+          `第 ${currentIndex + 1} 首 / 共 ${songs.length} 首`;
+      }
+    }
+
+    // 隨機選歌，避免連續重複
+    function getRandomSong() {
+      let index;
+      do {
+        index = Math.floor(Math.random() * songs.length);
+      } while (index === previousIndex);
+      previousIndex = index;
+      return { song: songs[index], index: index };
+    }
+
+    // 計時器
+    function startTimer() {
+      let timeLeft = 10;
+      updateProgress(timeLeft);
+      timer = setInterval(() => {
+        timeLeft--;
+        updateProgress(timeLeft);
+        if (timeLeft < 0) {
+          clearInterval(timer);
+          document.getElementById('result').textContent = "⏰ 超時！";
+          document.getElementById('result').style.color = "orange";
+          document.getElementById('nextBtn').style.display = "inline-block";
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timer);
+    }
+
+    // 載入隨機歌曲
+    function loadRandomSong() {
+      stopTimer();
+      const random = getRandomSong();
+      currentIndex = random.index;
+      currentSong = random.song;
+
+      audio.src = currentSong.src;
+      audio.pause();
+      audio.load();
+
+      document.getElementById('result').textContent = "";
+      document.getElementById('nextBtn').style.display = "none";
+
+      startTimer();
+      updateProgress(10);
+    }
+
+    // 猜歌
+    function guess(selected) {
+      stopTimer();
+      if (selected === currentSong.name) {
+        document.getElementById('result').textContent = "✅ 答對了！";
+        document.getElementById('result').style.color = "green";
+        score++;
+      } else {
+        let hint = currentSong.name[0] + "…";
+        document.getElementById('result').textContent = `❌ 答錯了！提示: ${hint}`;
+        document.getElementById('result').style.color = "red";
+      }
+      document.getElementById('score').textContent = `分數: ${score}`;
+      document.getElementById('nextBtn').style.display = "inline-block";
+    }
+
+    // 下一題
+    document.getElementById('nextBtn').addEventListener('click', function() {
+      loadRandomSong();
+      audio.play().catch(() => {}); // 使用者點按鈕觸發播放
+    });
+
+    // 開始遊戲
+    document.getElementById('startBtn').addEventListener('click', function() {
+      this.style.display = "none";
+      document.getElementById('gameArea').style.display = "block";
+      loadRandomSong();
+      audio.play().catch(() => {}); // 使用者點按鈕觸發播放
+    });
+  </script>
+</body>
+</html>
